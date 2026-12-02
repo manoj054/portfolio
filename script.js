@@ -222,88 +222,255 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ============================================================
-  // 6. AMBIENT CONSTELLATION PARTICLES (Mouse Repulsion)
+  // 6. INTERACTIVE MULTI-LAYER NEURAL NETWORK BACKGROUND CANVAS
   // ============================================================
   const canvas = document.getElementById('ambient-canvas');
+  let triggerBackgroundNeuralWave = () => {};
+
   if (canvas) {
     const ctx = canvas.getContext('2d');
     let width = canvas.width = window.innerWidth;
     let height = canvas.height = window.innerHeight;
 
-    const mouse = { x: -9999, y: -9999, radius: 110 };
+    const mouse = { x: -9999, y: -9999, radius: 155 };
+    let neurons = [];
+    let synapses = [];
+    const pulses = [];
+    const shockwaves = [];
 
+    function buildNeuralBackground() {
+      neurons = [];
+      synapses = [];
+      const cols = width > 1024 ? 7 : (width > 640 ? 5 : 4);
+      const rows = width > 768 ? 6 : 4;
+      const colSpacing = width / (cols + 0.5);
+      const rowSpacing = height / (rows + 0.4);
+
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const baseX = (c + 0.65) * colSpacing + (Math.random() - 0.5) * colSpacing * 0.45;
+          const baseY = (r + 0.6) * rowSpacing + (Math.random() - 0.5) * rowSpacing * 0.45;
+          neurons.push({
+            x: baseX,
+            y: baseY,
+            baseX,
+            baseY,
+            vx: (Math.random() - 0.5) * 0.25,
+            vy: (Math.random() - 0.5) * 0.25,
+            col: c,
+            radius: Math.random() * 1.8 + 2.1,
+            energy: Math.random() * 0.3,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Connect each neuron to 2-3 neurons in the next layer + occasional nearby lateral nodes
+      for (let i = 0; i < neurons.length; i++) {
+        const n1 = neurons[i];
+        const nextLayer = neurons
+          .map((n2, idx) => ({ idx, n2, dist: Math.hypot(n2.baseX - n1.baseX, n2.baseY - n1.baseY) }))
+          .filter(item => item.n2.col === n1.col + 1)
+          .sort((a, b) => a.dist - b.dist)
+          .slice(0, 2);
+
+        nextLayer.forEach(item => {
+          synapses.push({
+            from: i,
+            to: item.idx,
+            weight: 0.4 + Math.random() * 0.6
+          });
+        });
+
+        // Subtle lateral link within proximity
+        for (let j = i + 1; j < neurons.length; j++) {
+          const n2 = neurons[j];
+          if (Math.abs(n1.col - n2.col) <= 1) {
+            const dist = Math.hypot(n1.baseX - n2.baseX, n1.baseY - n2.baseY);
+            if (dist < Math.min(colSpacing, rowSpacing) * 1.15 && Math.random() < 0.35) {
+              synapses.push({ from: i, to: j, weight: 0.35 + Math.random() * 0.4 });
+            }
+          }
+        }
+      }
+    }
+
+    function spawnPulse(fromIdx, toIdx, speed = 0.022, color = '#38bdf8') {
+      if (pulses.length > 90) return;
+      pulses.push({ from: fromIdx, to: toIdx, t: 0, speed, color });
+    }
+
+    triggerBackgroundNeuralWave = (originX = width * 0.5, originY = height * 0.5) => {
+      shockwaves.push({ x: originX, y: originY, r: 8, maxR: 220, alpha: 0.65 });
+      neurons.forEach((n, idx) => {
+        const dist = Math.hypot(n.x - originX, n.y - originY);
+        if (dist < 220) {
+          n.energy = 1;
+          synapses.forEach(s => {
+            if (s.from === idx && Math.random() < 0.7) {
+              spawnPulse(s.from, s.to, 0.028 + Math.random() * 0.015, '#a855f7');
+            }
+          });
+        }
+      });
+    };
+
+    buildNeuralBackground();
+
+    let lastMouseBurst = 0;
     window.addEventListener('mousemove', (e) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
+      const now = performance.now();
+      if (now - lastMouseBurst > 120) {
+        lastMouseBurst = now;
+        for (let i = 0; i < neurons.length; i++) {
+          const n = neurons[i];
+          if (Math.hypot(mouse.x - n.x, mouse.y - n.y) < mouse.radius) {
+            n.energy = Math.min(1, n.energy + 0.65);
+            const outgoing = synapses.filter(s => s.from === i);
+            if (outgoing.length) {
+              const pick = outgoing[Math.floor(Math.random() * outgoing.length)];
+              spawnPulse(pick.from, pick.to, 0.024, '#06b6d4');
+            }
+          }
+        }
+      }
+    }, { passive: true });
+
+    window.addEventListener('mousedown', (e) => {
+      triggerBackgroundNeuralWave(e.clientX, e.clientY);
     }, { passive: true });
 
     window.addEventListener('resize', () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
+      buildNeuralBackground();
     }, { passive: true });
 
-    const particles = [];
-    const count = Math.min(width > 768 ? 55 : 24, 65);
-
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        radius: Math.random() * 1.8 + 1
-      });
-    }
-
-    function animateParticles() {
+    function animateNeuralNetwork() {
       ctx.clearRect(0, 0, width, height);
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const dotColor = isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(37, 99, 235, 0.35)';
-      const lineColor = isDark ? 'rgba(56, 189, 248, 0.09)' : 'rgba(37, 99, 235, 0.07)';
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
+      // Update neuron organic drift & energy decay
+      for (let i = 0; i < neurons.length; i++) {
+        const n = neurons[i];
+        n.phase += 0.015;
+        n.x = n.baseX + Math.sin(n.phase) * 10;
+        n.y = n.baseY + Math.cos(n.phase * 0.85) * 10;
+        n.energy = Math.max(0.08, n.energy * 0.965);
 
-        // Mouse avoidance
-        const dx = mouse.x - p.x;
-        const dy = mouse.y - p.y;
-        const distToMouse = Math.hypot(dx, dy);
+        const distToMouse = Math.hypot(mouse.x - n.x, mouse.y - n.y);
         if (distToMouse < mouse.radius) {
-          const angle = Math.atan2(dy, dx);
-          const force = (mouse.radius - distToMouse) / mouse.radius;
-          p.x -= Math.cos(angle) * force * 1.6;
-          p.y -= Math.sin(angle) * force * 1.6;
+          n.energy = Math.min(1, n.energy + (1 - distToMouse / mouse.radius) * 0.12);
         }
+      }
 
-        p.x += p.vx;
-        p.y += p.vy;
+      // Occasional spontaneous neural firing
+      if (Math.random() < 0.14 && synapses.length > 0) {
+        const s = synapses[Math.floor(Math.random() * synapses.length)];
+        spawnPulse(s.from, s.to, 0.014 + Math.random() * 0.012, isDark ? '#38bdf8' : '#2563eb');
+      }
 
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
+      // Draw synapses
+      for (let i = 0; i < synapses.length; i++) {
+        const s = synapses[i];
+        const n1 = neurons[s.from];
+        const n2 = neurons[s.to];
+        const energy = Math.max(n1.energy, n2.energy);
+        const alpha = (isDark ? 0.08 : 0.07) + energy * (isDark ? 0.24 : 0.2);
 
-        ctx.fillStyle = dotColor;
+        ctx.strokeStyle = isDark
+          ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+          : `rgba(37, 99, 235, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 0.8 + energy * 1.1;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(n1.x, n1.y);
+        ctx.lineTo(n2.x, n2.y);
+        ctx.stroke();
 
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-          if (dist < 130) {
-            ctx.strokeStyle = lineColor;
+        // Draw cursor-to-neuron temporary dendrites
+      }
+
+      if (mouse.x > 0 && mouse.y > 0) {
+        for (let i = 0; i < neurons.length; i++) {
+          const n = neurons[i];
+          const d = Math.hypot(mouse.x - n.x, mouse.y - n.y);
+          if (d < mouse.radius) {
+            const a = (1 - d / mouse.radius) * (isDark ? 0.35 : 0.25);
+            ctx.strokeStyle = `rgba(168, 85, 247, ${a.toFixed(3)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
+            ctx.moveTo(mouse.x, mouse.y);
+            ctx.lineTo(n.x, n.y);
             ctx.stroke();
           }
         }
       }
-      requestAnimationFrame(animateParticles);
+
+      // Draw traveling action-potential pulses
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        p.t += p.speed;
+        if (p.t >= 1) {
+          neurons[p.to].energy = Math.min(1, neurons[p.to].energy + 0.55);
+          pulses.splice(i, 1);
+          continue;
+        }
+        const n1 = neurons[p.from];
+        const n2 = neurons[p.to];
+        const px = n1.x + (n2.x - n1.x) * p.t;
+        const py = n1.y + (n2.y - n1.y) * p.t;
+
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Draw click shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += 5.5;
+        sw.alpha *= 0.94;
+        if (sw.r >= sw.maxR || sw.alpha < 0.02) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(6, 182, 212, ${sw.alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Draw neurons (soma + halo)
+      for (let i = 0; i < neurons.length; i++) {
+        const n = neurons[i];
+        const glowAlpha = isDark ? (0.28 + n.energy * 0.65) : (0.22 + n.energy * 0.55);
+        if (n.energy > 0.35) {
+          ctx.strokeStyle = isDark
+            ? `rgba(168, 85, 247, ${(n.energy * 0.45).toFixed(3)})`
+            : `rgba(59, 130, 246, ${(n.energy * 0.35).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius + 4 + n.energy * 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = isDark
+          ? `rgba(56, 189, 248, ${glowAlpha.toFixed(3)})`
+          : `rgba(37, 99, 235, ${glowAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius + n.energy * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animateNeuralNetwork);
     }
-    requestAnimationFrame(animateParticles);
+    requestAnimationFrame(animateNeuralNetwork);
   }
 
   // ============================================================
@@ -371,6 +538,14 @@ document.addEventListener('DOMContentLoaded', () => {
         link.classList.add('active');
       }
     });
+
+    const spineNodes = document.querySelectorAll('.spine-node');
+    spineNodes.forEach(node => {
+      node.classList.remove('active');
+      if (node.getAttribute('href') === `#${currentId || 'home'}`) {
+        node.classList.add('active');
+      }
+    });
   }, { passive: true });
 
   // ============================================================
@@ -406,7 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const copyCodeBtn = document.getElementById('copy-code-btn');
   const consoleDrawer = document.getElementById('terminal-console-drawer');
 
-  let activeTabKey = 'pane-fastapi';
+  let activeTabKey = 'pane-neural';
 
   windowTabs.forEach(tab => {
     tab.addEventListener('click', () => {
@@ -417,6 +592,10 @@ document.addEventListener('DOMContentLoaded', () => {
       activeTabKey = tab.dataset.target;
       const targetPane = document.getElementById(activeTabKey);
       if (targetPane) targetPane.classList.add('active');
+
+      if (activeTabKey === 'pane-neural' && typeof window.resizeHeroNeuralGraph === 'function') {
+        setTimeout(() => window.resizeHeroNeuralGraph(), 20);
+      }
 
       if (consoleDrawer) {
         consoleDrawer.classList.remove('open');
@@ -431,9 +610,20 @@ document.addEventListener('DOMContentLoaded', () => {
       consoleDrawer.classList.add('open');
       consoleDrawer.innerHTML = '<div class="console-info"><i class="fa-solid fa-spinner fa-spin"></i> Initializing production runtime...</div>';
 
+      if (activeTabKey === 'pane-neural' && typeof window.fireHeroNeuralWave === 'function') {
+        window.fireHeroNeuralWave();
+      }
+
       setTimeout(() => {
         playAudioTone('success');
-        if (activeTabKey === 'pane-fastapi') {
+        if (activeTabKey === 'pane-neural') {
+          consoleDrawer.innerHTML = `
+            <div><span class="console-prefix">$</span> python neural_portfolio.py --forward-pass</div>
+            <div class="console-info">[INFO] Propagating 4-layer portfolio graph (17 nodes, 26 weighted synapses)</div>
+            <div class="console-info">[INFO] Activating FastAPI → VN Softverg → AI-LMS &amp; DeepFace → Emotion AI</div>
+            <div class="console-success"><i class="fa-solid fa-circle-nodes"></i> Forward Pass Complete: Mean Activation = 0.942 • All 8 Output Nodes Ready</div>
+          `;
+        } else if (activeTabKey === 'pane-fastapi') {
           consoleDrawer.innerHTML = `
             <div><span class="console-prefix">$</span> uvicorn main:app --reload --port 8000</div>
             <div class="console-info">[INFO] FastAPI 2.0 microservice initialized [PID: 4182]</div>
@@ -466,6 +656,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (copyCodeBtn) {
     copyCodeBtn.addEventListener('click', () => {
+      if (activeTabKey === 'pane-neural') {
+        const neuralSummary = JSON.stringify({
+          developer: 'Sunku Manoj Kumar',
+          architecture: '4-Layer Neural Portfolio Topology',
+          input_skills: ['Python / FastAPI', 'React / TS', 'OpenCV / AI', 'PostgreSQL'],
+          hidden_layers: ['VN Softverg', 'NLP / TF-IDF', 'DeepFace CNN', 'Three.js 3D', 'Multi-Tenant', 'JWT & RBAC', '14ms Inference'],
+          output_projects: ['AI-LMS SaaS', 'HRM Biometric', 'Emotion AI', 'Resume Match', 'CodeQuest']
+        }, null, 2);
+        navigator.clipboard.writeText(neuralSummary).then(() => {
+          showToast('Neural architecture JSON copied!', 'success', 'fa-regular fa-copy');
+        });
+        return;
+      }
       const activePane = document.querySelector('.code-tab-pane.active');
       if (activePane) {
         navigator.clipboard.writeText(activePane.innerText.trim()).then(() => {
@@ -1105,10 +1308,15 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
       }
     } else if (e.key === 'Escape') {
       if (paletteOverlay?.classList.contains('open')) closePalette();
+      document.getElementById('cursor-format-menu')?.classList.remove('open');
       closeProjectModal();
       closeResumeModal();
-    } else if (e.key.toLowerCase() === 't' && !['input', 'textarea'].includes(document.activeElement.tagName.toLowerCase())) {
+    } else if (e.key.toLowerCase() === 't' && !['input', 'textarea', 'select'].includes(document.activeElement.tagName.toLowerCase())) {
       toggleTheme();
+    } else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !['input', 'textarea', 'select'].includes(document.activeElement.tagName.toLowerCase())) {
+      if (typeof window.cycleCursorFormat === 'function') {
+        window.cycleCursorFormat();
+      }
     }
   });
 
@@ -1162,6 +1370,11 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
       window.open('https://github.com/manoj054', '_blank');
     } else if (action === 'linkedin') {
       window.open('https://linkedin.com/in/manoj-kumar-sunku-a43a5033a', '_blank');
+    } else if (action.startsWith('cursor-')) {
+      const mode = action.replace('cursor-', '');
+      if (typeof window.setCursorFormat === 'function') {
+        window.setCursorFormat(mode, true);
+      }
     }
   }
 
@@ -1548,5 +1761,591 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
   // Footer Year
   const yearEl = document.getElementById('current-year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  // ============================================================
+  // 21. HERO INTERACTIVE NEURAL NETWORK TOPOLOGY GRAPH
+  // ============================================================
+  const heroGraphCanvas = document.getElementById('hero-neural-graph');
+  const inspectorTitle = document.getElementById('inspector-node-title');
+  const inspectorWeight = document.getElementById('inspector-node-weight');
+  const fireNeuralBtn = document.getElementById('fire-neural-btn');
+
+  if (heroGraphCanvas) {
+    const gCtx = heroGraphCanvas.getContext('2d');
+    let gW = 500;
+    let gH = 245;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const graphNodes = [
+      // Layer 0: Input Skills
+      { id: 'py', layer: 0, row: 0, label: 'Python / FastAPI', weight: 0.96, color: '#38bdf8', target: '#skills', desc: 'Input Node • Async REST & Microservices' },
+      { id: 'react', layer: 0, row: 1, label: 'React / TS', weight: 0.92, color: '#61dafb', target: '#skills', desc: 'Input Node • React 18, TypeScript & RTK Query' },
+      { id: 'cv', layer: 0, row: 2, label: 'OpenCV / AI', weight: 0.91, color: '#a855f7', target: '#playground', desc: 'Input Node • Real-Time Computer Vision' },
+      { id: 'pg', layer: 0, row: 3, label: 'PostgreSQL', weight: 0.90, color: '#3b82f6', target: '#skills', desc: 'Input Node • Multi-Tenant Schemas & asyncpg' },
+
+      // Layer 1: Hidden Domain
+      { id: 'vn', layer: 1, row: 0, label: 'VN Softverg', weight: 0.98, color: '#10b981', target: '#experience', desc: 'Hidden Layer • Full Stack Python Developer' },
+      { id: 'nlp', layer: 1, row: 1, label: 'NLP / TF-IDF', weight: 0.89, color: '#f59e0b', target: '#projects', desc: 'Hidden Layer • Vector Matching & EdTech AI' },
+      { id: 'vision', layer: 1, row: 2, label: 'DeepFace CNN', weight: 0.95, color: '#c084fc', target: '#playground', desc: 'Hidden Layer • 68-Landmark Emotion Inference' },
+      { id: 'webgl', layer: 1, row: 3, label: 'Three.js 3D', weight: 0.88, color: '#06b6d4', target: '#playground', desc: 'Hidden Layer • Hardware-Accelerated WebGL' },
+
+      // Layer 2: Hidden Architecture
+      { id: 'tenant', layer: 2, row: 0, label: 'Multi-Tenant', weight: 0.97, color: '#10b981', target: '#experience', desc: 'Architecture • Zero-Leakage Schema Isolation' },
+      { id: 'jwt', layer: 2, row: 1, label: 'JWT & RBAC', weight: 0.94, color: '#38bdf8', target: '#projects', desc: 'Architecture • Bcrypt + Device Geofencing' },
+      { id: 'infer', layer: 2, row: 2, label: '14ms Inference', weight: 0.95, color: '#a855f7', target: '#playground', desc: 'Architecture • Sub-35ms Async API & CV' },
+
+      // Layer 3: Output Projects
+      { id: 'out_lms', layer: 3, row: 0, label: 'AI-LMS SaaS', weight: 0.98, color: '#3b82f6', modal: 'ai-lms', desc: 'Output Node • Click to inspect AI-LMS' },
+      { id: 'out_hrm', layer: 3, row: 1, label: 'HRM Biometric', weight: 0.96, color: '#10b981', modal: 'hrm-biometric', desc: 'Output Node • Click to inspect HRM System' },
+      { id: 'out_emo', layer: 3, row: 2, label: 'Emotion AI', weight: 0.98, color: '#a855f7', modal: 'emotion-ai', desc: 'Output Node • Click to inspect Emotion AI' },
+      { id: 'out_res', layer: 3, row: 3, label: 'Resume Match', weight: 0.93, color: '#f59e0b', modal: 'resume-matcher', desc: 'Output Node • Click to inspect Resume Matcher' },
+      { id: 'out_cq', layer: 3, row: 4, label: 'CodeQuest', weight: 0.92, color: '#06b6d4', modal: 'code-quest', desc: 'Output Node • Click to inspect CodeQuest' }
+    ];
+
+    const graphEdges = [
+      ['py', 'vn'], ['py', 'nlp'], ['react', 'vn'], ['react', 'webgl'],
+      ['cv', 'vision'], ['cv', 'nlp'], ['pg', 'vn'], ['pg', 'nlp'],
+      ['vn', 'tenant'], ['vn', 'jwt'], ['nlp', 'infer'], ['nlp', 'jwt'],
+      ['vision', 'infer'], ['webgl', 'infer'],
+      ['tenant', 'out_lms'], ['tenant', 'out_hrm'],
+      ['jwt', 'out_lms'], ['jwt', 'out_hrm'], ['jwt', 'out_cq'],
+      ['infer', 'out_emo'], ['infer', 'out_res'], ['infer', 'out_cq']
+    ];
+
+    const nodeMap = Object.fromEntries(graphNodes.map(n => [n.id, n]));
+    const graphPulses = [];
+    let hoveredNode = null;
+    let gMouseX = -999;
+    let gMouseY = -999;
+
+    function layoutHeroGraph() {
+      const rect = heroGraphCanvas.getBoundingClientRect();
+      if (rect.width < 40) return;
+      gW = rect.width;
+      gH = rect.height || 245;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      heroGraphCanvas.width = gW * dpr;
+      heroGraphCanvas.height = gH * dpr;
+
+      const layerCounts = [4, 4, 3, 5];
+      const padX = Math.max(48, gW * 0.11);
+      const usableW = gW - padX * 2;
+      const padY = 26;
+      const usableH = gH - padY * 2;
+
+      graphNodes.forEach(n => {
+        const countInLayer = layerCounts[n.layer];
+        n.x = padX + (n.layer / 3) * usableW;
+        n.y = countInLayer === 1
+          ? gH / 2
+          : padY + (n.row / (countInLayer - 1)) * usableH;
+        n.r = n.layer === 3 ? 7 : 6.5;
+        n.activeGlow = n.activeGlow || 0;
+      });
+    }
+
+    window.resizeHeroNeuralGraph = layoutHeroGraph;
+    layoutHeroGraph();
+    window.addEventListener('resize', layoutHeroGraph, { passive: true });
+
+    function spawnGraphPulse(fromId, toId, color = '#38bdf8') {
+      if (graphPulses.length > 70) return;
+      graphPulses.push({ fromId, toId, t: 0, speed: 0.025 + Math.random() * 0.015, color });
+    }
+
+    window.fireHeroNeuralWave = () => {
+      graphNodes.filter(n => n.layer === 0).forEach(n => {
+        n.activeGlow = 1;
+        graphEdges.filter(e => e[0] === n.id).forEach(e => {
+          spawnGraphPulse(e[0], e[1], n.color);
+        });
+      });
+      setTimeout(() => {
+        graphNodes.filter(n => n.layer === 1).forEach(n => {
+          n.activeGlow = 1;
+          graphEdges.filter(e => e[0] === n.id).forEach(e => spawnGraphPulse(e[0], e[1], n.color));
+        });
+      }, 220);
+      setTimeout(() => {
+        graphNodes.filter(n => n.layer === 2).forEach(n => {
+          n.activeGlow = 1;
+          graphEdges.filter(e => e[0] === n.id).forEach(e => spawnGraphPulse(e[0], e[1], n.color));
+        });
+      }, 440);
+      triggerBackgroundNeuralWave(window.innerWidth * 0.65, 280);
+    };
+
+    if (fireNeuralBtn) {
+      fireNeuralBtn.addEventListener('click', () => {
+        window.fireHeroNeuralWave();
+        playAudioTone('pop');
+        showToast('Forward-propagation pulse fired across all 4 neural layers!', 'info', 'fa-solid fa-bolt');
+      });
+    }
+
+    function getConnectedIds(nodeId) {
+      const related = new Set([nodeId]);
+      // Traverse downstream & upstream 2 hops for crisp path highlighting
+      for (let pass = 0; pass < 3; pass++) {
+        graphEdges.forEach(([a, b]) => {
+          if (related.has(a)) related.add(b);
+          if (related.has(b)) related.add(a);
+        });
+      }
+      return related;
+    }
+
+    heroGraphCanvas.addEventListener('mousemove', (e) => {
+      const rect = heroGraphCanvas.getBoundingClientRect();
+      gMouseX = e.clientX - rect.left;
+      gMouseY = e.clientY - rect.top;
+
+      let found = null;
+      for (const n of graphNodes) {
+        if (Math.hypot(gMouseX - n.x, gMouseY - n.y) < 18) {
+          found = n;
+          break;
+        }
+      }
+
+      if (found !== hoveredNode) {
+        hoveredNode = found;
+        if (hoveredNode) {
+          hoveredNode.activeGlow = 1;
+          graphEdges.forEach(([a, b]) => {
+            if (a === hoveredNode.id || b === hoveredNode.id) {
+              spawnGraphPulse(a, b, hoveredNode.color);
+            }
+          });
+          if (inspectorTitle) inspectorTitle.textContent = `${hoveredNode.label} — ${hoveredNode.desc}`;
+          if (inspectorWeight) inspectorWeight.textContent = `w = ${hoveredNode.weight.toFixed(2)} • Active`;
+        } else {
+          if (inspectorTitle) inspectorTitle.textContent = 'Hover or click any neuron to trace synapses';
+          if (inspectorWeight) inspectorWeight.textContent = 'w = 0.96 • 22 Synapses';
+        }
+      }
+    });
+
+    heroGraphCanvas.addEventListener('mouseleave', () => {
+      hoveredNode = null;
+      gMouseX = -999;
+      gMouseY = -999;
+      if (inspectorTitle) inspectorTitle.textContent = 'Hover or click any neuron to trace synapses';
+      if (inspectorWeight) inspectorWeight.textContent = 'w = 0.96 • 22 Synapses';
+    });
+
+    heroGraphCanvas.addEventListener('click', () => {
+      if (!hoveredNode) {
+        window.fireHeroNeuralWave();
+        return;
+      }
+      playAudioTone('pop');
+      if (hoveredNode.modal) {
+        const btn = document.querySelector(`.quick-view-btn[data-project="${hoveredNode.modal}"]`);
+        if (btn) btn.click();
+      } else if (hoveredNode.target) {
+        document.querySelector(hoveredNode.target)?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+
+    function renderHeroGraph() {
+      gCtx.save();
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gCtx.clearRect(0, 0, gW, gH);
+
+      const highlightedSet = hoveredNode ? getConnectedIds(hoveredNode.id) : null;
+
+      // Spontaneous pulse
+      if (Math.random() < 0.08) {
+        const edge = graphEdges[Math.floor(Math.random() * graphEdges.length)];
+        spawnGraphPulse(edge[0], edge[1], nodeMap[edge[0]].color);
+      }
+
+      // Draw synapses (bezier curves)
+      graphEdges.forEach(([aId, bId]) => {
+        const a = nodeMap[aId];
+        const b = nodeMap[bId];
+        if (!a || !b) return;
+        const isHighlighted = highlightedSet ? (highlightedSet.has(aId) && highlightedSet.has(bId)) : false;
+        const dim = highlightedSet && !isHighlighted;
+
+        gCtx.beginPath();
+        const cpX = (a.x + b.x) / 2;
+        gCtx.moveTo(a.x, a.y);
+        gCtx.bezierCurveTo(cpX, a.y, cpX, b.y, b.x, b.y);
+        gCtx.strokeStyle = isHighlighted
+          ? 'rgba(56, 189, 248, 0.85)'
+          : (dim ? 'rgba(148, 163, 184, 0.1)' : 'rgba(56, 189, 248, 0.25)');
+        gCtx.lineWidth = isHighlighted ? 2 : 1;
+        gCtx.stroke();
+      });
+
+      // Draw traveling pulses along bezier curves
+      for (let i = graphPulses.length - 1; i >= 0; i--) {
+        const p = graphPulses[i];
+        p.t += p.speed;
+        const a = nodeMap[p.fromId];
+        const b = nodeMap[p.toId];
+        if (!a || !b || p.t >= 1) {
+          if (b) b.activeGlow = Math.min(1, b.activeGlow + 0.6);
+          graphPulses.splice(i, 1);
+          continue;
+        }
+        const t = p.t;
+        const cpX = (a.x + b.x) / 2;
+        const mt = 1 - t;
+        const px = mt * mt * mt * a.x + 3 * mt * mt * t * cpX + 3 * mt * t * t * cpX + t * t * t * b.x;
+        const py = mt * mt * mt * a.y + 3 * mt * mt * t * a.y + 3 * mt * t * t * b.y + t * t * t * b.y;
+
+        gCtx.fillStyle = p.color;
+        gCtx.shadowBlur = 10;
+        gCtx.shadowColor = p.color;
+        gCtx.beginPath();
+        gCtx.arc(px, py, 2.7, 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.shadowBlur = 0;
+      }
+
+      // Draw neurons & labels
+      graphNodes.forEach(n => {
+        n.activeGlow = Math.max(0.15, n.activeGlow * 0.94);
+        const isHovered = hoveredNode === n;
+        const isInPath = highlightedSet ? highlightedSet.has(n.id) : true;
+
+        gCtx.globalAlpha = isInPath ? 1 : 0.3;
+
+        // Outer halo
+        if (isHovered || n.activeGlow > 0.3) {
+          gCtx.beginPath();
+          gCtx.arc(n.x, n.y, n.r + 5 + n.activeGlow * 3, 0, Math.PI * 2);
+          gCtx.strokeStyle = n.color;
+          gCtx.lineWidth = isHovered ? 2 : 1;
+          gCtx.stroke();
+        }
+
+        // Core soma
+        gCtx.beginPath();
+        gCtx.arc(n.x, n.y, isHovered ? n.r + 2 : n.r, 0, Math.PI * 2);
+        gCtx.fillStyle = n.color;
+        gCtx.shadowBlur = isHovered ? 16 : 8;
+        gCtx.shadowColor = n.color;
+        gCtx.fill();
+        gCtx.shadowBlur = 0;
+
+        // Crisp label
+        gCtx.font = `${isHovered ? '700' : '500'} 10px "JetBrains Mono", monospace`;
+        gCtx.fillStyle = isHovered ? '#ffffff' : '#cbd5e1';
+        gCtx.textAlign = 'center';
+        gCtx.fillText(n.label, n.x, n.y + n.r + 12);
+        gCtx.globalAlpha = 1;
+      });
+
+      gCtx.restore();
+      requestAnimationFrame(renderHeroGraph);
+    }
+    requestAnimationFrame(renderHeroGraph);
+  }
+
+  // ============================================================
+  // 22. MULTI-FORMAT CUSTOM MOUSE CURSOR ENGINE (5 ATTRACTIVE FORMATS)
+  // ============================================================
+  const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const cursorEl = document.getElementById('custom-cursor');
+  const trailCanvas = document.getElementById('cursor-trail-canvas');
+  const cursorLabelEl = document.getElementById('cursor-label');
+  const cursorCoordsEl = document.getElementById('cursor-coords');
+  const cursorSwitcherBtn = document.getElementById('cursor-switcher-btn');
+  const cursorFormatMenu = document.getElementById('cursor-format-menu');
+  const cursorFormatOptions = document.querySelectorAll('.cursor-format-option');
+  const dockCursorBtn = document.getElementById('dock-cursor-btn');
+  const dockCursorName = document.getElementById('dock-cursor-name');
+
+  const cursorModes = [
+    { id: 'synapse', name: 'Synapse', label: 'Neural Synapse' },
+    { id: 'comet', name: 'Comet', label: 'Plasma Comet' },
+    { id: 'reticle', name: 'Target', label: 'Cyber Target' },
+    { id: 'halo', name: 'Halo', label: 'Magnetic Halo' },
+    { id: 'constellation', name: 'Matrix', label: 'Particle Matrix' }
+  ];
+
+  let activeCursorMode = localStorage.getItem('manoj_cursor_mode') || 'synapse';
+  if (!cursorModes.some(m => m.id === activeCursorMode)) activeCursorMode = 'synapse';
+
+  function applyCursorMode(modeId, notify = false) {
+    const modeObj = cursorModes.find(m => m.id === modeId) || cursorModes[0];
+    activeCursorMode = modeObj.id;
+    localStorage.setItem('manoj_cursor_mode', activeCursorMode);
+
+    if (cursorEl) {
+      cursorModes.forEach(m => cursorEl.classList.remove(`cursor-mode-${m.id}`));
+      cursorEl.classList.add(`cursor-mode-${activeCursorMode}`);
+    }
+
+    cursorFormatOptions.forEach(opt => {
+      opt.classList.toggle('active', opt.dataset.cursorMode === activeCursorMode);
+    });
+
+    if (dockCursorName) {
+      dockCursorName.textContent = modeObj.name;
+    }
+
+    if (notify) {
+      playAudioTone('pop');
+      showToast(`Cursor format: ${modeObj.label}`, 'info', 'fa-solid fa-wand-magic-sparkles');
+    }
+  }
+
+  window.setCursorFormat = applyCursorMode;
+  window.cycleCursorFormat = () => {
+    const idx = cursorModes.findIndex(m => m.id === activeCursorMode);
+    const next = cursorModes[(idx + 1) % cursorModes.length];
+    applyCursorMode(next.id, true);
+  };
+
+  applyCursorMode(activeCursorMode, false);
+
+  if (cursorSwitcherBtn && cursorFormatMenu) {
+    cursorSwitcherBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cursorFormatMenu.classList.toggle('open');
+      playAudioTone('click');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!cursorFormatMenu.contains(e.target) && e.target !== cursorSwitcherBtn) {
+        cursorFormatMenu.classList.remove('open');
+      }
+    });
+  }
+
+  cursorFormatOptions.forEach(opt => {
+    opt.addEventListener('click', () => {
+      applyCursorMode(opt.dataset.cursorMode, true);
+      cursorFormatMenu?.classList.remove('open');
+    });
+  });
+
+  if (dockCursorBtn) {
+    dockCursorBtn.addEventListener('click', () => {
+      window.cycleCursorFormat();
+    });
+  }
+
+  if (isFinePointer && cursorEl && trailCanvas) {
+    document.body.classList.add('has-custom-cursor');
+    const tCtx = trailCanvas.getContext('2d');
+    let tW = trailCanvas.width = window.innerWidth;
+    let tH = trailCanvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      tW = trailCanvas.width = window.innerWidth;
+      tH = trailCanvas.height = window.innerHeight;
+    }, { passive: true });
+
+    let targetX = -100, targetY = -100;
+    let curX = -100, curY = -100;
+    let lastX = -100, lastY = -100;
+    const cometPoints = [];
+    const matrixSparks = [];
+    const clickRings = [];
+
+    function getContextualLabel(target) {
+      if (!target) return '';
+      if (target.closest('.resume-trigger-btn')) return 'RESUME';
+      if (target.closest('#run-code-btn, #api-execute-btn')) return 'RUN';
+      if (target.closest('#fire-neural-btn')) return 'PULSE';
+      if (target.closest('.copy-trigger-btn, #copy-code-btn, #api-copy-btn')) return 'COPY';
+      if (target.closest('#earth-webgl-canvas')) return 'DRAG 3D';
+      if (target.closest('#hero-neural-graph')) return 'NEURON';
+      if (target.closest('.quick-view-btn')) return 'INSPECT';
+      if (target.closest('.project-card')) return 'PROJECT';
+      if (target.closest('a[target="_blank"]')) return 'OPEN';
+      return '';
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      targetX = e.clientX;
+      targetY = e.clientY;
+      cursorEl.classList.add('visible');
+
+      if (cursorCoordsEl) {
+        cursorCoordsEl.textContent = `${Math.round(targetX)},${Math.round(targetY)}`;
+      }
+
+      const el = e.target;
+      const isNativeField = el && el.closest && el.closest('input, textarea, select, iframe');
+      if (isNativeField) {
+        cursorEl.classList.add('hidden-native');
+      } else {
+        cursorEl.classList.remove('hidden-native');
+      }
+
+      const interactive = el && el.closest && el.closest('a, button, [role="button"], .project-card, .skill-badge, .window-tab, .pg-tab-btn, .filter-btn, .skill-filter-btn, .palette-item, .faq-question, #hero-neural-graph, #earth-webgl-canvas');
+      if (interactive) {
+        cursorEl.classList.add('is-hovering');
+        const tag = getContextualLabel(el);
+        if (tag && cursorLabelEl) {
+          cursorLabelEl.textContent = tag;
+          cursorEl.classList.add('has-label');
+        } else {
+          cursorEl.classList.remove('has-label');
+        }
+      } else {
+        cursorEl.classList.remove('is-hovering', 'has-label');
+      }
+
+      // Emit mode-specific trail particles
+      const speed = Math.hypot(targetX - lastX, targetY - lastY);
+      if (activeCursorMode === 'constellation' && speed > 4 && matrixSparks.length < 38) {
+        matrixSparks.push({
+          x: targetX + (Math.random() - 0.5) * 14,
+          y: targetY + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: (Math.random() - 0.5) * 0.9,
+          life: 1
+        });
+      } else if (activeCursorMode === 'synapse' && speed > 10 && matrixSparks.length < 24) {
+        matrixSparks.push({
+          x: targetX,
+          y: targetY,
+          vx: (Math.random() - 0.5) * 1.1,
+          vy: (Math.random() - 0.5) * 1.1,
+          life: 0.9
+        });
+      }
+      lastX = targetX;
+      lastY = targetY;
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      cursorEl.classList.remove('visible');
+    });
+
+    window.addEventListener('mousedown', (e) => {
+      cursorEl.classList.add('is-clicking');
+      const ringColor = activeCursorMode === 'reticle' ? '#10b981'
+        : activeCursorMode === 'constellation' ? '#f59e0b'
+        : activeCursorMode === 'comet' ? '#a855f7'
+        : '#38bdf8';
+      clickRings.push({ x: e.clientX, y: e.clientY, r: 6, maxR: 48, alpha: 0.9, color: ringColor });
+
+      // Burst sparks on click
+      for (let i = 0; i < 8; i++) {
+        const ang = (Math.PI * 2 * i) / 8;
+        matrixSparks.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: Math.cos(ang) * 2.4,
+          vy: Math.sin(ang) * 2.4,
+          life: 1
+        });
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      cursorEl.classList.remove('is-clicking');
+    });
+
+    function animateCursorSystem() {
+      // Smooth lerp for cursor point
+      const ease = activeCursorMode === 'reticle' ? 0.35 : 0.24;
+      const dx = targetX - curX;
+      const dy = targetY - curY;
+      curX += dx * ease;
+      curY += dy * ease;
+
+      // Velocity-based squash/stretch for Magnetic Halo
+      let extraTransform = '';
+      if (activeCursorMode === 'halo') {
+        const vel = Math.min(Math.hypot(dx, dy), 35);
+        const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+        const stretch = 1 + vel * 0.012;
+        const squash = 1 / Math.sqrt(stretch);
+        if (vel > 1.5) {
+          extraTransform = ` rotate(${angle.toFixed(1)}deg) scale(${stretch.toFixed(3)}, ${squash.toFixed(3)})`;
+        }
+      }
+
+      cursorEl.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0)${extraTransform}`;
+
+      // Canvas trail rendering
+      tCtx.clearRect(0, 0, tW, tH);
+
+      if (activeCursorMode === 'comet' && curX > 0) {
+        cometPoints.push({ x: curX, y: curY, life: 1 });
+        if (cometPoints.length > 22) cometPoints.shift();
+
+        for (let i = 1; i < cometPoints.length; i++) {
+          const p0 = cometPoints[i - 1];
+          const p1 = cometPoints[i];
+          const ratio = i / cometPoints.length;
+          tCtx.strokeStyle = `rgba(56, 189, 248, ${(ratio * 0.72).toFixed(3)})`;
+          tCtx.lineWidth = ratio * 6;
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          tCtx.moveTo(p0.x, p0.y);
+          tCtx.lineTo(p1.x, p1.y);
+          tCtx.stroke();
+        }
+      } else if (cometPoints.length > 0) {
+        cometPoints.length = 0;
+      }
+
+      // Matrix / Synapse sparks & web lines
+      for (let i = matrixSparks.length - 1; i >= 0; i--) {
+        const sp = matrixSparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.life -= 0.032;
+        if (sp.life <= 0) {
+          matrixSparks.splice(i, 1);
+          continue;
+        }
+        const spColor = activeCursorMode === 'constellation'
+          ? `rgba(245, 158, 11, ${sp.life.toFixed(3)})`
+          : `rgba(56, 189, 248, ${sp.life.toFixed(3)})`;
+        tCtx.fillStyle = spColor;
+        tCtx.beginPath();
+        tCtx.arc(sp.x, sp.y, 2 * sp.life + 0.8, 0, Math.PI * 2);
+        tCtx.fill();
+
+        if (activeCursorMode === 'constellation') {
+          for (let j = i - 1; j >= 0; j--) {
+            const sp2 = matrixSparks[j];
+            const dist = Math.hypot(sp.x - sp2.x, sp.y - sp2.y);
+            if (dist < 65) {
+              tCtx.strokeStyle = `rgba(245, 158, 11, ${(Math.min(sp.life, sp2.life) * 0.45).toFixed(3)})`;
+              tCtx.lineWidth = 1;
+              tCtx.beginPath();
+              tCtx.moveTo(sp.x, sp.y);
+              tCtx.lineTo(sp2.x, sp2.y);
+              tCtx.stroke();
+            }
+          }
+        }
+      }
+
+      // Click shockwave rings
+      for (let i = clickRings.length - 1; i >= 0; i--) {
+        const cr = clickRings[i];
+        cr.r += 2.6;
+        cr.alpha *= 0.88;
+        if (cr.r >= cr.maxR || cr.alpha < 0.03) {
+          clickRings.splice(i, 1);
+          continue;
+        }
+        tCtx.globalAlpha = cr.alpha;
+        tCtx.strokeStyle = cr.color;
+        tCtx.lineWidth = 1.8;
+        tCtx.beginPath();
+        tCtx.arc(cr.x, cr.y, cr.r, 0, Math.PI * 2);
+        tCtx.stroke();
+        tCtx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(animateCursorSystem);
+    }
+    requestAnimationFrame(animateCursorSystem);
+  }
 
 });

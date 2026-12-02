@@ -28,7 +28,21 @@
     <!-- Top Reading Scroll Progress Bar -->
     <div id="scroll-progress-bar"></div>
 
-    <!-- Ambient Constellation Particle Background Canvas -->
+    <!-- Custom Multi-Format Interactive Mouse Cursor & Trail Canvas -->
+    <canvas id="cursor-trail-canvas" aria-hidden="true"></canvas>
+    <div id="custom-cursor" class="custom-cursor cursor-mode-synapse" aria-hidden="true">
+      <div class="cursor-ring">
+        <span class="cursor-bracket tl"></span>
+        <span class="cursor-bracket tr"></span>
+        <span class="cursor-bracket bl"></span>
+        <span class="cursor-bracket br"></span>
+      </div>
+      <div class="cursor-core"></div>
+      <span class="cursor-label" id="cursor-label"></span>
+      <span class="cursor-coords" id="cursor-coords"></span>
+    </div>
+
+    <!-- Interactive Multi-Layer Neural Network Background Canvas -->
     <canvas id="ambient-canvas"></canvas>
 
     <!-- Floating Toast Notification Container -->
@@ -59,10 +73,25 @@
       <button type="button" class="recruiter-action-btn" id="dock-cmd-btn" title="Command Palette (Ctrl+K)">
         <i class="fa-solid fa-magnifying-glass" style="color:var(--primary)"></i> <span>Ctrl K</span>
       </button>
+      <button type="button" class="recruiter-action-btn cursor-cycle-trigger" id="dock-cursor-btn" title="Switch Mouse Cursor Format (Key: C)">
+        <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-cyan)"></i> <span id="dock-cursor-name">Synapse</span>
+      </button>
       <button type="button" class="recruiter-action-btn" id="dock-sound-btn" title="Toggle Sound FX">
         <i class="fa-solid fa-volume-xmark"></i>
       </button>
     </div>
+
+    <!-- ================= FLOATING NEURAL LAYER SPINE (Right) ================= -->
+    <nav class="neural-layer-spine" id="neural-layer-spine" aria-label="Neural Network Layers">
+      <a href="#home" class="spine-node active" data-layer="L0" data-tooltip="L0: Input Tensor (Hero)"><span>L0</span></a>
+      <a href="#about" class="spine-node" data-layer="L1" data-tooltip="L1: Feature Embeddings (About)"><span>L1</span></a>
+      <a href="#experience" class="spine-node" data-layer="L2" data-tooltip="L2: Production Weights (Experience)"><span>L2</span></a>
+      <a href="#playground" class="spine-node" data-layer="L3" data-tooltip="L3: Inference Kernel (AI & 3D Lab)"><span>L3</span></a>
+      <a href="#skills" class="spine-node" data-layer="L4" data-tooltip="L4: Competency Matrix (Skills)"><span>L4</span></a>
+      <a href="#projects" class="spine-node" data-layer="L5" data-tooltip="L5: Output Artifacts (Projects)"><span>L5</span></a>
+      <a href="#education" class="spine-node" data-layer="L6" data-tooltip="L6: Training Epochs (Education)"><span>L6</span></a>
+      <a href="#contact" class="spine-node" data-layer="L7" data-tooltip="L7: External I/O (Contact)"><span>L7</span></a>
+    </nav>
 
     <!-- ================= FLOATING SOCIAL DOCK (Left) ================= -->
     <aside class="floating-social-dock" aria-label="Social connections">
@@ -110,6 +139,41 @@
             <span>Search</span>
             <span class="kbd-shortcut">Ctrl K</span>
           </button>
+
+          <!-- Cursor Format Switcher -->
+          <div class="cursor-switcher-wrap" id="cursor-switcher-wrap">
+            <button type="button" class="nav-action-btn cursor-switcher-btn" id="cursor-switcher-btn" aria-label="Switch Mouse Cursor Format (Key: C)" title="Switch Mouse Cursor Format (C)">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </button>
+            <div class="cursor-format-menu" id="cursor-format-menu" role="menu" aria-label="Cursor Format Options">
+              <div class="cursor-menu-title"><i class="fa-solid fa-computer-mouse"></i> Cursor Point Format</div>
+              <button type="button" class="cursor-format-option active" data-cursor-mode="synapse">
+                <span class="cursor-opt-dot synapse"></span>
+                <span>Neural Synapse</span>
+                <kbd>1</kbd>
+              </button>
+              <button type="button" class="cursor-format-option" data-cursor-mode="comet">
+                <span class="cursor-opt-dot comet"></span>
+                <span>Plasma Comet</span>
+                <kbd>2</kbd>
+              </button>
+              <button type="button" class="cursor-format-option" data-cursor-mode="reticle">
+                <span class="cursor-opt-dot reticle"></span>
+                <span>Cyber Target</span>
+                <kbd>3</kbd>
+              </button>
+              <button type="button" class="cursor-format-option" data-cursor-mode="halo">
+                <span class="cursor-opt-dot halo"></span>
+                <span>Magnetic Halo</span>
+                <kbd>4</kbd>
+              </button>
+              <button type="button" class="cursor-format-option" data-cursor-mode="constellation">
+                <span class="cursor-opt-dot constellation"></span>
+                <span>Particle Matrix</span>
+                <kbd>5</kbd>
+              </button>
+            </div>
+          </div>
 
           <!-- Sound Effects Toggle -->
           <button class="nav-action-btn" id="sound-toggle-btn" aria-label="Toggle Sound Effects" title="Toggle Sound FX">
@@ -172,6 +236,11 @@
               <span class="hero-pill-text">
                 <span class="pulse-dot"></span> Available for Full-Stack &amp; AI Roles (Immediate / 2026 Batch)
               </span>
+            </div>
+
+            <div class="neural-layer-pill hero-layer-pill">
+              <span class="nl-badge">LAYER 00 // INPUT TENSOR</span>
+              <span class="nl-meta"><i class="fa-solid fa-diagram-project"></i> 8-Layer Interactive Neural Architecture</span>
             </div>
 
             <div class="hero-greeting"><i class="fa-solid fa-terminal"></i> Hello World, I'm</div>
@@ -262,7 +331,10 @@
                   <span class="control-dot green"></span>
                 </div>
                 <div class="window-tabs">
-                  <button class="window-tab active" data-target="pane-fastapi">
+                  <button class="window-tab active" data-target="pane-neural">
+                    <i class="fa-solid fa-diagram-project" style="color:#06b6d4"></i> Neural Graph
+                  </button>
+                  <button class="window-tab" data-target="pane-fastapi">
                     <i class="devicon-fastapi-plain" style="color:#009688"></i> main.py
                   </button>
                   <button class="window-tab" data-target="pane-ai">
@@ -278,6 +350,9 @@
 
                 <!-- Run Code & Copy Actions -->
                 <div class="code-window-actions">
+                  <button class="code-action-btn" id="fire-neural-btn" title="Fire Forward Propagation Wave">
+                    <i class="fa-solid fa-bolt"></i> Pulse
+                  </button>
                   <button class="code-action-btn" id="run-code-btn" title="Simulate Execution">
                     <i class="fa-solid fa-play"></i> Run
                   </button>
@@ -289,8 +364,28 @@
 
               <!-- Code Window Body (JetBrains Mono) -->
               <div class="code-window-body">
+                <!-- Pane 0: Live Interactive Neural Network Topology -->
+                <div class="code-tab-pane active" id="pane-neural">
+                  <div class="neural-graph-container">
+                    <div class="neural-graph-layers-header">
+                      <span>INPUT: SKILLS</span>
+                      <span>HIDDEN 1: DOMAIN</span>
+                      <span>HIDDEN 2: STACK</span>
+                      <span>OUTPUT: PROJECTS</span>
+                    </div>
+                    <canvas id="hero-neural-graph"></canvas>
+                    <div class="neural-node-inspector" id="neural-node-inspector">
+                      <div class="inspector-left">
+                        <span class="inspector-dot"></span>
+                        <span id="inspector-node-title">Hover or click any neuron to trace synapses</span>
+                      </div>
+                      <span class="inspector-weight" id="inspector-node-weight">w = 0.96 • 18 Synapses</span>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Pane 1: FastAPI -->
-                <div class="code-tab-pane active" id="pane-fastapi">
+                <div class="code-tab-pane" id="pane-fastapi">
                   <code>
                     <span class="code-line"><span class="code-comment"># FastAPI Async REST Service with SQLModel &amp; JWT</span></span>
                     <span class="code-line"><span class="code-keyword">from</span> fastapi <span class="code-keyword">import</span> FastAPI, Depends, status</span>
@@ -432,10 +527,18 @@
         </div>
       </div>
 
+      <!-- Neural Synaptic Bridge: Layer 00 -> Layer 01 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L0 → L1 • EMBEDDING LAYER</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= ABOUT SECTION ================= -->
-      <section class="section" id="about">
+      <section class="section neural-layer-section" id="about" data-neural-layer="L1 // FEATURE EMBEDDINGS">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 01 // FEATURE EMBEDDINGS</span><span class="nl-meta">w = 0.95 • Profile Vector</span></div>
             <span class="section-tag"><i class="fa-solid fa-user-tie"></i> Engineering Profile</span>
             <h2 class="section-title">Architecting Resilient Systems with Precision &amp; Vision</h2>
             <p class="section-subtitle">A balanced fusion of clean frontend design, high-performance asynchronous backend microservices, and applied machine learning perception pipelines.</p>
@@ -526,10 +629,18 @@
         </div>
       </section>
 
+      <!-- Neural Synaptic Bridge: Layer 01 -> Layer 02 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L1 → L2 • PRODUCTION WEIGHTS</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= PROFESSIONAL WORK EXPERIENCE SECTION ================= -->
-      <section class="section section-alt" id="experience">
+      <section class="section section-alt neural-layer-section" id="experience" data-neural-layer="L2 // PRODUCTION WEIGHTS">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 02 // HIDDEN PRODUCTION WEIGHTS</span><span class="nl-meta">w = 0.98 • Enterprise Scale</span></div>
             <span class="section-tag"><i class="fa-solid fa-briefcase"></i> Industry Track Record</span>
             <h2 class="section-title">Professional Software Engineering Experience</h2>
             <p class="section-subtitle">Real-world production systems engineered with multi-tenant architectures, async databases, and scalable frontend state management.</p>
@@ -635,10 +746,18 @@
         </div>
       </section>
 
+      <!-- Neural Synaptic Bridge: Layer 02 -> Layer 03 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L2 → L3 • INFERENCE KERNEL</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= INTERACTIVE LIVE AI, 3D & CLI LAB ================= -->
-      <section class="section" id="playground">
+      <section class="section neural-layer-section" id="playground" data-neural-layer="L3 // INFERENCE KERNEL">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 03 // INFERENCE &amp; 3D KERNEL</span><span class="nl-meta">60 FPS • Live Activation</span></div>
             <span class="section-tag"><i class="fa-solid fa-flask-vial"></i> Interactive Sandbox</span>
             <h2 class="section-title">⚡ Live AI Perception, API Testing &amp; 3D Lab</h2>
             <p class="section-subtitle">Interact directly with simulated computer vision facial emotion classifiers, execute live FastAPI REST endpoints, test the developer CLI terminal, and rotate the 3D Earth WebGL globe.</p>
@@ -891,10 +1010,18 @@
         </div>
       </section>
 
+      <!-- Neural Synaptic Bridge: Layer 03 -> Layer 04 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L3 → L4 • WEIGHT MATRIX</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= TECHNICAL SKILLS & COMPETENCY MATRIX ================= -->
-      <section class="section section-alt" id="skills">
+      <section class="section section-alt neural-layer-section" id="skills" data-neural-layer="L4 // COMPETENCY MATRIX">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 04 // SYNAPTIC WEIGHT MATRIX</span><span class="nl-meta">6 Clusters • 44+ Skill Nodes</span></div>
             <span class="section-tag"><i class="fa-solid fa-screwdriver-wrench"></i> Technical Competencies</span>
             <h2 class="section-title">My Technical Stack &amp; Developer Toolset</h2>
             <p class="section-subtitle">Proficiencies refined through production software development at VN Softverg, academic computer science coursework, and autonomous AI research.</p>
@@ -1079,10 +1206,18 @@
         </div>
       </section>
 
+      <!-- Neural Synaptic Bridge: Layer 04 -> Layer 05 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L4 → L5 • OUTPUT ARTIFACTS</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= FEATURED PROJECTS SECTION ================= -->
-      <section class="section" id="projects">
+      <section class="section neural-layer-section" id="projects" data-neural-layer="L5 // OUTPUT ARTIFACTS">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 05 // OUTPUT ARTIFACT NODES</span><span class="nl-meta">8 Deployed Inference Nodes</span></div>
             <span class="section-tag"><i class="fa-solid fa-laptop-code"></i> Engineering Showcase</span>
             <h2 class="section-title">Featured High-Impact Projects</h2>
             <p class="section-subtitle">Real-world applications engineered with production architectures, clean design patterns, comprehensive documentation, and active repositories.</p>
@@ -1495,10 +1630,18 @@
         </div>
       </section>
 
+      <!-- Neural Synaptic Bridge: Layer 05 -> Layer 06 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L5 → L6 • TRAINING EPOCHS</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= EDUCATION & ACADEMIC PATHWAY ================= -->
-      <section class="section section-alt" id="education">
+      <section class="section section-alt neural-layer-section" id="education" data-neural-layer="L6 // TRAINING EPOCHS">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 06 // TRAINING EPOCHS &amp; WEIGHTS</span><span class="nl-meta">3 Epochs • 6 Verified Credentials</span></div>
             <span class="section-tag"><i class="fa-solid fa-graduation-cap"></i> Academic Pathway</span>
             <h2 class="section-title">Education &amp; Scholastic Milestones</h2>
             <p class="section-subtitle">Rigorous foundational grounding in computer science principles, artificial intelligence, software design patterns, and hardware architectures.</p>
@@ -1813,10 +1956,18 @@
         </div>
       </section>
 
+      <!-- Neural Synaptic Bridge: Layer 06 -> Layer 07 -->
+      <div class="neural-bridge" aria-hidden="true">
+        <div class="neural-axon-line"><span class="axon-pulse"></span></div>
+        <div class="neural-junction-node"><i class="fa-solid fa-circle-nodes"></i> <span>SYNAPSE L6 → L7 • SIGNAL I/O PORT</span></div>
+        <div class="neural-axon-line"><span class="axon-pulse delay"></span></div>
+      </div>
+
       <!-- ================= CONTACT SECTION & RECRUITER FAQ ================= -->
-      <section class="section" id="contact">
+      <section class="section neural-layer-section" id="contact" data-neural-layer="L7 // SIGNAL I/O">
         <div class="container">
           <div class="section-header">
+            <div class="neural-layer-pill"><span class="nl-badge">LAYER 07 // EXTERNAL SIGNAL I/O</span><span class="nl-meta">Latency &lt; 24h • Open Port</span></div>
             <span class="section-tag"><i class="fa-solid fa-envelope"></i> Let's Connect</span>
             <h2 class="section-title">Let's Build Something Extraordinary Together</h2>
             <p class="section-subtitle">Whether you have a full-time software engineering opening, an internship opportunity, or an enterprise project collaboration — my inbox is always open.</p>
@@ -2171,6 +2322,28 @@
           <div class="palette-item" data-action="#contact">
             <div class="palette-item-left"><i class="fa-solid fa-envelope"></i> Contact &amp; Recruiter FAQ</div>
             <span class="kbd-shortcut">Jump</span>
+          </div>
+
+          <div class="palette-group-title">Mouse Cursor Formats (Key: C)</div>
+          <div class="palette-item" data-action="cursor-synapse">
+            <div class="palette-item-left"><i class="fa-solid fa-circle-nodes" style="color:#06b6d4"></i> Cursor: Neural Synapse (Orbital Reticle)</div>
+            <span class="kbd-shortcut">Mode 1</span>
+          </div>
+          <div class="palette-item" data-action="cursor-comet">
+            <div class="palette-item-left"><i class="fa-solid fa-meteor" style="color:#8b5cf6"></i> Cursor: Plasma Comet (Ribbon Trail)</div>
+            <span class="kbd-shortcut">Mode 2</span>
+          </div>
+          <div class="palette-item" data-action="cursor-reticle">
+            <div class="palette-item-left"><i class="fa-solid fa-crosshairs" style="color:#10b981"></i> Cursor: Cyber Target (HUD Lock-On)</div>
+            <span class="kbd-shortcut">Mode 3</span>
+          </div>
+          <div class="palette-item" data-action="cursor-halo">
+            <div class="palette-item-left"><i class="fa-solid fa-ring" style="color:#3b82f6"></i> Cursor: Magnetic Halo (Aurora Morph)</div>
+            <span class="kbd-shortcut">Mode 4</span>
+          </div>
+          <div class="palette-item" data-action="cursor-constellation">
+            <div class="palette-item-left"><i class="fa-solid fa-star-of-life" style="color:#f59e0b"></i> Cursor: Particle Matrix (Web Sparks)</div>
+            <span class="kbd-shortcut">Mode 5</span>
           </div>
 
           <div class="palette-group-title">Quick Actions</div>
