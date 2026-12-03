@@ -4215,3 +4215,382 @@ button, input, textarea, select {
     align-items: flex-start;
   }
 }
+
+
+/* ============================================================
+   COMPREHENSIVE MULTI-DEVICE RESPONSIVE FORMAT
+   Covers Ultra-Wide PC, Laptop, Tablet, Mobile & Touch Devices
+============================================================ */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Prevent CSS Grid / Flex children from blowing out viewport width */
+.hero-content,
+.hero-visual,
+.about-photo-wrapper,
+.about-content,
+.experience-card-featured,
+.exp-sub-card,
+.playground-container,
+.emotion-visualizer-box,
+.emotion-telemetry-panel,
+.api-request-panel,
+.api-response-panel,
+.github-card,
+.github-info,
+.contact-info-panel,
+.contact-form-card,
+.channel-details,
+.timeline-card,
+.code-window-card {
+  min-width: 0;
+}
+
+.channel-details a,
+.channel-details span,
+.api-headers-box div {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Fluid Typography & Wide Desktop Support (1440px+ / 4K / TV) */
+@media (min-width: 1440px) {
+  .container {
+    max-width: 1340px;
+  }
+  .hero-name {
+    font-size: 56px;
+  }
+}
+
+/* Medium Laptops & Small Desktops (1025px – 1320px): prevent floating docks overlapping content */
+@media (max-width: 1340px) {
+  .floating-social-dock {
+    left: 10px;
+    padding: 8px 6px;
+  }
+  .neural-layer-spine {
+    right: 10px;
+  }
+}
+
+@media (max-width: 1220px) {
+  .floating-social-dock,
+  .neural-layer-spine {
+    display: none;
+  }
+  .container {
+    padding: 0 22px;
+  }
+}
+
+/* Tablets & Small Laptops (<= 1024px) */
+@media (max-width: 1024px) {
+  .hero {
+    padding: 112px 0 68px;
+  }
+  .hero-name {
+    font-size: clamp(32px, 5vw, 44px);
+  }
+  .section-title {
+    font-size: clamp(26px, 3.6vw, 34px);
+  }
+  .floating-badge.badge-top {
+    top: -14px;
+    right: 8px;
+  }
+  .floating-badge.badge-bottom {
+    bottom: -14px;
+    left: 8px;
+  }
+  .playground-tabs-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .playground-tab-buttons {
+    flex-wrap: wrap;
+  }
+  .pg-badge-live {
+    align-self: flex-start;
+  }
+  .certs-responsive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Mobile Landscape & Portrait Tablets (<= 768px) */
+@media (max-width: 768px) {
+  .container {
+    padding: 0 16px;
+  }
+  .hero {
+    padding: 94px 0 54px;
+  }
+  .hero-grid {
+    gap: 28px;
+  }
+  .hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hero-buttons .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 145px;
+  }
+  .floating-badge {
+    position: static;
+    animation: none;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .badge-bottom {
+    margin-top: 10px;
+    margin-bottom: 0;
+  }
+  .code-window-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .window-tabs {
+    order: 3;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .code-window-actions {
+    margin-left: auto;
+  }
+  .code-window-body {
+    padding: 14px 12px;
+    font-size: 11.5px;
+  }
+  .code-window-footer {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 10.5px;
+  }
+  .exp-top-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .exp-meta-badges {
+    flex-wrap: wrap;
+  }
+  .exp-metrics-strip {
+    gap: 8px;
+  }
+  .playground-tab-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pg-tab-btn {
+    justify-content: center;
+    text-align: center;
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+  .emotion-presets-selector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .emotion-stats-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .projects-filter-bar,
+  .skills-filter-bar {
+    gap: 8px;
+  }
+  .filter-btn,
+  .skill-filter-btn {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  .certs-responsive-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .timeline {
+    padding-left: 22px;
+  }
+  .timeline::before {
+    left: 7px;
+  }
+  .timeline-marker {
+    left: -22px;
+    width: 16px;
+    height: 16px;
+  }
+  .timeline-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .timeline-meta {
+    align-items: flex-start;
+  }
+  .github-header-grid {
+    gap: 20px;
+  }
+  .github-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .contact-channel-item {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .footer-simple {
+    padding: 38px 0 92px;
+    margin-bottom: 0;
+  }
+  .floating-recruiter-bar {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: calc(100vw - 20px);
+    max-width: 560px;
+    padding: 6px 10px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .floating-recruiter-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .recruiter-action-btn {
+    padding: 7px 11px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .back-to-top-btn {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    right: 14px;
+    width: 40px;
+    height: 40px;
+  }
+  .modal-dialog,
+  .resume-modal-dialog {
+    width: calc(100vw - 20px);
+    max-height: 90dvh;
+    padding: 18px;
+  }
+  .modal-features-grid {
+    grid-template-columns: 1fr;
+  }
+  .resume-modal-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .resume-frame-container {
+    height: 50dvh;
+  }
+  .resume-under-dock {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .palette-dialog {
+    width: calc(100vw - 20px);
+  }
+}
+
+/* Small & Compact Phones (<= 540px) */
+@media (max-width: 540px) {
+  .navbar .resume-trigger-btn {
+    display: none;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+  .logo-name {
+    font-size: 15px;
+  }
+  .hero-name {
+    font-size: 30px;
+    line-height: 1.15;
+  }
+  .hero-title {
+    font-size: 16px;
+  }
+  .hero-stat-pills {
+    gap: 6px;
+  }
+  .stat-pill {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  .hero-social-chips {
+    gap: 6px;
+  }
+  .social-chip {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .neural-junction-node {
+    font-size: 9.5px;
+    padding: 4px 10px;
+    text-align: center;
+  }
+  .playground-tab-buttons {
+    grid-template-columns: 1fr;
+  }
+  .emotion-presets-selector {
+    grid-template-columns: 1fr;
+  }
+  .emotion-stats-row {
+    grid-template-columns: 1fr;
+  }
+  .project-actions {
+    flex-wrap: wrap;
+  }
+  .project-actions .btn {
+    flex: 1 1 120px;
+    justify-content: center;
+  }
+  .earth-3d-canvas-wrap {
+    min-height: 260px;
+  }
+  .cli-prompt-line {
+    flex-wrap: wrap;
+  }
+}
+
+/* Extra Narrow Phones (<= 360px) */
+@media (max-width: 360px) {
+  .hero-name {
+    font-size: 26px;
+  }
+  .github-stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .logo-avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .logo-bracket {
+    display: none;
+  }
+}
+
+/* Touch / Coarse-Pointer Devices (Phones & Touch Tablets without Mouse) */
+@media (hover: none), (pointer: coarse) {
+  .cursor-switcher-wrap,
+  .cursor-cycle-trigger {
+    display: none !important;
+  }
+  .spotlight-card {
+    transform: none !important;
+  }
+  .btn,
+  .filter-btn,
+  .skill-filter-btn,
+  .pg-tab-btn,
+  .recruiter-action-btn {
+    min-height: 38px;
+  }
+}

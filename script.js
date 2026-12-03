@@ -192,12 +192,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ============================================================
-  // 5. 3D CARD TILT & SPOTLIGHT CURSOR FOLLOWER
+  // 5. 3D CARD TILT & SPOTLIGHT CURSOR FOLLOWER (Desktop / Fine Pointer)
   // ============================================================
+  const supportsHoverTilt = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const tiltCards = document.querySelectorAll('.project-card, .skill-category-card, .pillar-card, .exp-sub-card, .github-card');
   
   tiltCards.forEach(card => {
     card.classList.add('spotlight-card');
+    if (!supportsHoverTilt) return;
 
     card.addEventListener('mousemove', (e) => {
       const rect = card.getBoundingClientRect();
@@ -340,6 +342,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('mousedown', (e) => {
       triggerBackgroundNeuralWave(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) {
+        triggerBackgroundNeuralWave(e.touches[0].clientX, e.touches[0].clientY);
+      }
     }, { passive: true });
 
     window.addEventListener('resize', () => {
@@ -1185,7 +1193,7 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
     dirLight.position.set(5, 3, 5);
     earthScene.add(dirLight);
 
-    // Interactive Drag Controls
+    // Interactive Drag Controls (Mouse & Touch)
     let isDragging = false;
     let prevMouseX = 0;
     let prevMouseY = 0;
@@ -1207,6 +1215,35 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
       prevMouseX = e.clientX;
       prevMouseY = e.clientY;
     });
+
+    canvasWrap.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) {
+        isDragging = true;
+        prevMouseX = e.touches[0].clientX;
+        prevMouseY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => { isDragging = false; }, { passive: true });
+
+    canvasWrap.addEventListener('touchmove', (e) => {
+      if (!isDragging || !earthGlobe || !e.touches || !e.touches[0]) return;
+      const deltaX = e.touches[0].clientX - prevMouseX;
+      const deltaY = e.touches[0].clientY - prevMouseY;
+      earthGlobe.rotation.y += deltaX * 0.009;
+      earthGlobe.rotation.x += deltaY * 0.009;
+      prevMouseX = e.touches[0].clientX;
+      prevMouseY = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      if (!earthRenderer || !earthCamera) return;
+      const newW = canvasWrap.clientWidth || 320;
+      const newH = canvasWrap.clientHeight || 260;
+      earthCamera.aspect = newW / newH;
+      earthCamera.updateProjectionMatrix();
+      earthRenderer.setSize(newW, newH);
+    }, { passive: true });
 
     function animateEarth() {
       requestAnimationFrame(animateEarth);
@@ -1778,28 +1815,28 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
 
     const graphNodes = [
       // Layer 0: Input Skills
-      { id: 'py', layer: 0, row: 0, label: 'Python / FastAPI', weight: 0.96, color: '#38bdf8', target: '#skills', desc: 'Input Node • Async REST & Microservices' },
-      { id: 'react', layer: 0, row: 1, label: 'React / TS', weight: 0.92, color: '#61dafb', target: '#skills', desc: 'Input Node • React 18, TypeScript & RTK Query' },
-      { id: 'cv', layer: 0, row: 2, label: 'OpenCV / AI', weight: 0.91, color: '#a855f7', target: '#playground', desc: 'Input Node • Real-Time Computer Vision' },
-      { id: 'pg', layer: 0, row: 3, label: 'PostgreSQL', weight: 0.90, color: '#3b82f6', target: '#skills', desc: 'Input Node • Multi-Tenant Schemas & asyncpg' },
+      { id: 'py', layer: 0, row: 0, label: 'Python / FastAPI', shortLabel: 'Python', weight: 0.96, color: '#38bdf8', target: '#skills', desc: 'Input Node • Async REST & Microservices' },
+      { id: 'react', layer: 0, row: 1, label: 'React / TS', shortLabel: 'React', weight: 0.92, color: '#61dafb', target: '#skills', desc: 'Input Node • React 18, TypeScript & RTK Query' },
+      { id: 'cv', layer: 0, row: 2, label: 'OpenCV / AI', shortLabel: 'OpenCV', weight: 0.91, color: '#a855f7', target: '#playground', desc: 'Input Node • Real-Time Computer Vision' },
+      { id: 'pg', layer: 0, row: 3, label: 'PostgreSQL', shortLabel: 'Postgres', weight: 0.90, color: '#3b82f6', target: '#skills', desc: 'Input Node • Multi-Tenant Schemas & asyncpg' },
 
       // Layer 1: Hidden Domain
-      { id: 'vn', layer: 1, row: 0, label: 'VN Softverg', weight: 0.98, color: '#10b981', target: '#experience', desc: 'Hidden Layer • Full Stack Python Developer' },
-      { id: 'nlp', layer: 1, row: 1, label: 'NLP / TF-IDF', weight: 0.89, color: '#f59e0b', target: '#projects', desc: 'Hidden Layer • Vector Matching & EdTech AI' },
-      { id: 'vision', layer: 1, row: 2, label: 'DeepFace CNN', weight: 0.95, color: '#c084fc', target: '#playground', desc: 'Hidden Layer • 68-Landmark Emotion Inference' },
-      { id: 'webgl', layer: 1, row: 3, label: 'Three.js 3D', weight: 0.88, color: '#06b6d4', target: '#playground', desc: 'Hidden Layer • Hardware-Accelerated WebGL' },
+      { id: 'vn', layer: 1, row: 0, label: 'VN Softverg', shortLabel: 'VN Soft', weight: 0.98, color: '#10b981', target: '#experience', desc: 'Hidden Layer • Full Stack Python Developer' },
+      { id: 'nlp', layer: 1, row: 1, label: 'NLP / TF-IDF', shortLabel: 'NLP', weight: 0.89, color: '#f59e0b', target: '#projects', desc: 'Hidden Layer • Vector Matching & EdTech AI' },
+      { id: 'vision', layer: 1, row: 2, label: 'DeepFace CNN', shortLabel: 'DeepFace', weight: 0.95, color: '#c084fc', target: '#playground', desc: 'Hidden Layer • 68-Landmark Emotion Inference' },
+      { id: 'webgl', layer: 1, row: 3, label: 'Three.js 3D', shortLabel: 'Three.js', weight: 0.88, color: '#06b6d4', target: '#playground', desc: 'Hidden Layer • Hardware-Accelerated WebGL' },
 
       // Layer 2: Hidden Architecture
-      { id: 'tenant', layer: 2, row: 0, label: 'Multi-Tenant', weight: 0.97, color: '#10b981', target: '#experience', desc: 'Architecture • Zero-Leakage Schema Isolation' },
-      { id: 'jwt', layer: 2, row: 1, label: 'JWT & RBAC', weight: 0.94, color: '#38bdf8', target: '#projects', desc: 'Architecture • Bcrypt + Device Geofencing' },
-      { id: 'infer', layer: 2, row: 2, label: '14ms Inference', weight: 0.95, color: '#a855f7', target: '#playground', desc: 'Architecture • Sub-35ms Async API & CV' },
+      { id: 'tenant', layer: 2, row: 0, label: 'Multi-Tenant', shortLabel: 'Tenancy', weight: 0.97, color: '#10b981', target: '#experience', desc: 'Architecture • Zero-Leakage Schema Isolation' },
+      { id: 'jwt', layer: 2, row: 1, label: 'JWT & RBAC', shortLabel: 'JWT/RBAC', weight: 0.94, color: '#38bdf8', target: '#projects', desc: 'Architecture • Bcrypt + Device Geofencing' },
+      { id: 'infer', layer: 2, row: 2, label: '14ms Inference', shortLabel: '14ms CV', weight: 0.95, color: '#a855f7', target: '#playground', desc: 'Architecture • Sub-35ms Async API & CV' },
 
       // Layer 3: Output Projects
-      { id: 'out_lms', layer: 3, row: 0, label: 'AI-LMS SaaS', weight: 0.98, color: '#3b82f6', modal: 'ai-lms', desc: 'Output Node • Click to inspect AI-LMS' },
-      { id: 'out_hrm', layer: 3, row: 1, label: 'HRM Biometric', weight: 0.96, color: '#10b981', modal: 'hrm-biometric', desc: 'Output Node • Click to inspect HRM System' },
-      { id: 'out_emo', layer: 3, row: 2, label: 'Emotion AI', weight: 0.98, color: '#a855f7', modal: 'emotion-ai', desc: 'Output Node • Click to inspect Emotion AI' },
-      { id: 'out_res', layer: 3, row: 3, label: 'Resume Match', weight: 0.93, color: '#f59e0b', modal: 'resume-matcher', desc: 'Output Node • Click to inspect Resume Matcher' },
-      { id: 'out_cq', layer: 3, row: 4, label: 'CodeQuest', weight: 0.92, color: '#06b6d4', modal: 'code-quest', desc: 'Output Node • Click to inspect CodeQuest' }
+      { id: 'out_lms', layer: 3, row: 0, label: 'AI-LMS SaaS', shortLabel: 'AI-LMS', weight: 0.98, color: '#3b82f6', modal: 'ai-lms', desc: 'Output Node • Click to inspect AI-LMS' },
+      { id: 'out_hrm', layer: 3, row: 1, label: 'HRM Biometric', shortLabel: 'HRM App', weight: 0.96, color: '#10b981', modal: 'hrm-biometric', desc: 'Output Node • Click to inspect HRM System' },
+      { id: 'out_emo', layer: 3, row: 2, label: 'Emotion AI', shortLabel: 'Emotion', weight: 0.98, color: '#a855f7', modal: 'emotion-ai', desc: 'Output Node • Click to inspect Emotion AI' },
+      { id: 'out_res', layer: 3, row: 3, label: 'Resume Match', shortLabel: 'Matcher', weight: 0.93, color: '#f59e0b', modal: 'resume-matcher', desc: 'Output Node • Click to inspect Resume Matcher' },
+      { id: 'out_cq', layer: 3, row: 4, label: 'CodeQuest', shortLabel: 'CodeQuest', weight: 0.92, color: '#06b6d4', modal: 'code-quest', desc: 'Output Node • Click to inspect CodeQuest' }
     ];
 
     const graphEdges = [
@@ -1822,15 +1859,15 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
       const rect = heroGraphCanvas.getBoundingClientRect();
       if (rect.width < 40) return;
       gW = rect.width;
-      gH = rect.height || 245;
+      gH = rect.height || (gW < 420 ? 220 : 245);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       heroGraphCanvas.width = gW * dpr;
       heroGraphCanvas.height = gH * dpr;
 
       const layerCounts = [4, 4, 3, 5];
-      const padX = Math.max(48, gW * 0.11);
+      const padX = gW < 420 ? 32 : Math.max(48, gW * 0.11);
       const usableW = gW - padX * 2;
-      const padY = 26;
+      const padY = gW < 420 ? 22 : 26;
       const usableH = gH - padY * 2;
 
       graphNodes.forEach(n => {
@@ -1839,7 +1876,7 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
         n.y = countInLayer === 1
           ? gH / 2
           : padY + (n.row / (countInLayer - 1)) * usableH;
-        n.r = n.layer === 3 ? 7 : 6.5;
+        n.r = gW < 420 ? 5.5 : (n.layer === 3 ? 7 : 6.5);
         n.activeGlow = n.activeGlow || 0;
       });
     }
@@ -1895,30 +1932,41 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
       return related;
     }
 
+    function findNodeAtPoint(clientX, clientY) {
+      const rect = heroGraphCanvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const hitRadius = gW < 420 ? 24 : 18;
+      for (const n of graphNodes) {
+        if (Math.hypot(px - n.x, py - n.y) < hitRadius) {
+          return n;
+        }
+      }
+      return null;
+    }
+
+    function activateGraphNode(node) {
+      if (!node) return;
+      node.activeGlow = 1;
+      graphEdges.forEach(([a, b]) => {
+        if (a === node.id || b === node.id) {
+          spawnGraphPulse(a, b, node.color);
+        }
+      });
+      if (inspectorTitle) inspectorTitle.textContent = `${node.label} — ${node.desc}`;
+      if (inspectorWeight) inspectorWeight.textContent = `w = ${node.weight.toFixed(2)} • Active`;
+    }
+
     heroGraphCanvas.addEventListener('mousemove', (e) => {
       const rect = heroGraphCanvas.getBoundingClientRect();
       gMouseX = e.clientX - rect.left;
       gMouseY = e.clientY - rect.top;
 
-      let found = null;
-      for (const n of graphNodes) {
-        if (Math.hypot(gMouseX - n.x, gMouseY - n.y) < 18) {
-          found = n;
-          break;
-        }
-      }
-
+      const found = findNodeAtPoint(e.clientX, e.clientY);
       if (found !== hoveredNode) {
         hoveredNode = found;
         if (hoveredNode) {
-          hoveredNode.activeGlow = 1;
-          graphEdges.forEach(([a, b]) => {
-            if (a === hoveredNode.id || b === hoveredNode.id) {
-              spawnGraphPulse(a, b, hoveredNode.color);
-            }
-          });
-          if (inspectorTitle) inspectorTitle.textContent = `${hoveredNode.label} — ${hoveredNode.desc}`;
-          if (inspectorWeight) inspectorWeight.textContent = `w = ${hoveredNode.weight.toFixed(2)} • Active`;
+          activateGraphNode(hoveredNode);
         } else {
           if (inspectorTitle) inspectorTitle.textContent = 'Hover or click any neuron to trace synapses';
           if (inspectorWeight) inspectorWeight.textContent = 'w = 0.96 • 22 Synapses';
@@ -1934,17 +1982,20 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
       if (inspectorWeight) inspectorWeight.textContent = 'w = 0.96 • 22 Synapses';
     });
 
-    heroGraphCanvas.addEventListener('click', () => {
-      if (!hoveredNode) {
+    heroGraphCanvas.addEventListener('click', (e) => {
+      const targetNode = hoveredNode || findNodeAtPoint(e.clientX, e.clientY);
+      if (!targetNode) {
         window.fireHeroNeuralWave();
         return;
       }
+      hoveredNode = targetNode;
+      activateGraphNode(targetNode);
       playAudioTone('pop');
-      if (hoveredNode.modal) {
-        const btn = document.querySelector(`.quick-view-btn[data-project="${hoveredNode.modal}"]`);
+      if (targetNode.modal) {
+        const btn = document.querySelector(`.quick-view-btn[data-project="${targetNode.modal}"]`);
         if (btn) btn.click();
-      } else if (hoveredNode.target) {
-        document.querySelector(hoveredNode.target)?.scrollIntoView({ behavior: 'smooth' });
+      } else if (targetNode.target) {
+        document.querySelector(targetNode.target)?.scrollIntoView({ behavior: 'smooth' });
       }
     });
 
@@ -2032,11 +2083,13 @@ Impact: Engineered AI-LMS with multi-tenant schema isolation, sub-35ms async que
         gCtx.fill();
         gCtx.shadowBlur = 0;
 
-        // Crisp label
-        gCtx.font = `${isHovered ? '700' : '500'} 10px "JetBrains Mono", monospace`;
+        // Crisp responsive label
+        const fontSize = gW < 420 ? '8.5px' : '10px';
+        const displayLabel = gW < 420 ? (n.shortLabel || n.label) : n.label;
+        gCtx.font = `${isHovered ? '700' : '500'} ${fontSize} "JetBrains Mono", monospace`;
         gCtx.fillStyle = isHovered ? '#ffffff' : '#cbd5e1';
         gCtx.textAlign = 'center';
-        gCtx.fillText(n.label, n.x, n.y + n.r + 12);
+        gCtx.fillText(displayLabel, n.x, n.y + n.r + (gW < 420 ? 10 : 12));
         gCtx.globalAlpha = 1;
       });
 
